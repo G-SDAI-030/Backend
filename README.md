@@ -4,6 +4,8 @@ Eine HTTP API zur Verwaltung von Getränken mit Express, TypeScript und MongoDB.
 
 Die Routen sind in einem Express Router zusammengefasst. Die Controller enthalten die Verarbeitung der Requests und greifen über das Mongoose Model auf die Datenbank zu.
 
+Middleware protokolliert die Requests, setzt Header gegen das Speichern der Antworten im Cache und ergänzt die CORS Konfiguration für ein lokales Frontend.
+
 ## Setup und Start
 
 Voraussetzungen sind Node.js 26 und ein erreichbarer MongoDB Server.
@@ -60,6 +62,20 @@ Die Antwort enthält das neue Getränk mit seiner `_id`. Der `Location` Header e
 
 Verwende für die einzelnen Getränke eine gültige MongoDB ObjectId. Ein GET Request für eine gültige ID ohne passenden Eintrag liefert `404`. Auch unbekannte Routen liefern `404`. DELETE antwortet mit `204`, selbst wenn zu einer gültigen ID bereits kein Eintrag mehr existiert.
 
+## Middleware ausprobieren
+
+Der Request Logger gibt für jeden Request den Zeitpunkt, die HTTP Methode und den Pfad im Terminal aus. Sende zum Beispiel `GET http://localhost:3000/drinks` und prüfe die Ausgabe im Terminal der API.
+
+Öffne in Postman bei der Antwort den Bereich **Headers**. Bei den Getränke Routen findest du `Cache-Control: no-store`. Damit weist die API Clients und Caches an, die Antwort nicht zu speichern.
+
+CORS ist in `src/App.ts` für `http://localhost:5500` eingerichtet. Sende in Postman einen GET Request mit diesem Header:
+
+| Key | Value |
+| --- | --- |
+| `Origin` | `http://localhost:5500` |
+
+Die Antwort enthält `Access-Control-Allow-Origin: http://localhost:5500`. CORS bestimmt, ob ein Browser dem Frontend Zugriff auf eine Antwort von einer anderen Origin gibt. Postman erzwingt diese Browserregel nicht. CORS ersetzt keine Anmeldung oder Berechtigungsprüfung.
+
 ## Daten
 
 Die Anwendung verwendet die Datenbank `drinks` und die Collection `drinks`. Der Datenbankname ist in `src/db.ts` festgelegt. Die Getränke bleiben nach einem Neustart der API gespeichert.
@@ -68,11 +84,13 @@ Die Anwendung verwendet die Datenbank `drinks` und die Collection `drinks`. Der 
 
 | Datei                                | Aufgabe                                                                      |
 | ------------------------------------ | ---------------------------------------------------------------------------- |
-| `src/App.ts`                         | Express einrichten, Router einbinden, Datenbank verbinden und Server starten |
+| `src/App.ts` | Express und globale Middleware einrichten, Router einbinden und Server starten |
 | `src/routes/drinkRoutes.ts`          | HTTP Methoden und Pfade mit den Controllern verbinden                        |
 | `src/controllers/drinkController.ts` | Requests verarbeiten und Antworten senden                                    |
 | `src/models/Drink.ts`                | Mongoose Schema und Model für Getränke definieren                            |
 | `src/db.ts`                          | Verbindung mit MongoDB herstellen                                            |
+| `src/middleware/requestLogger.ts` | Zeitpunkt, Methode und Pfad jedes Requests im Terminal ausgeben |
+| `src/middleware/preventCaching.ts` | Den Header `Cache-Control: no-store` setzen |
 
 Der Router wird in `src/App.ts` unter `/drinks` eingebunden. Der Pfad `/:id` im Router gehört deshalb zum Endpunkt `/drinks/:id`.
 
