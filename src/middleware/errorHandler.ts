@@ -1,5 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
 import mongoose from 'mongoose';
+import { ZodError } from 'zod/v4';
 import { DrinkNotFoundError } from '../errors/DrinkNotFoundError.ts';
 import { DrinkOnMenuError } from '../errors/DrinkOnMenuError.ts';
 import { RouteNotFoundError } from '../errors/RouteNotFoundError.ts';
@@ -10,6 +11,15 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, nex
         return;
     }
 
+    if (error instanceof ZodError) {
+        const issues = error.issues.map(issue => ({
+            field: issue.path.join('.') || 'body',
+            message: issue.message,
+        }));
+        res.status(400).json({ message: 'Ungültige Eingabedaten.', issues });
+        return;
+    }
+
     if (error instanceof DrinkNotFoundError || error instanceof RouteNotFoundError) {
         res.status(404).json({ message: error.message });
         return;
@@ -17,11 +27,6 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, nex
 
     if (error instanceof DrinkOnMenuError) {
         res.status(409).json({ message: error.message });
-        return;
-    }
-
-    if (error instanceof mongoose.Error.CastError) {
-        res.status(400).json({ message: 'Ungültige Drink-ID.' });
         return;
     }
 
