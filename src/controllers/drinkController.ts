@@ -1,6 +1,14 @@
 import type { Request, Response } from 'express';
 import { Drink } from '../models/Drink.ts';
 
+/*
+
+DAS IST DER ALTE CODE OHNE ERROR HANDLING AUS UNSEREM VORHERIGEN BEISPIEL "MIDDLEWARE-GRUNDLAGEN"
+DIE DATEI IST NICHT ANGEBUNDEN SIE DIENT NUR ALS ANSCHAUUNG
+
+*/
+
+
 export async function listDrinks(_req: Request, res: Response) {
     const drinks = await Drink.find();
     res.json(drinks);
