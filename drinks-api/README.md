@@ -1,6 +1,6 @@
 # Drinks API
 
-Eine HTTP API zur Verwaltung von Getränken mit Express, TypeScript und MongoDB. Mongoose übernimmt das Lesen und Speichern der Getränke.
+Eine HTTP API zur Verwaltung von Getränken mit Express, TypeScript und MongoDB. Mongoose übernimmt das Lesen und Speichern der Getränke. Zod prüft die Eingaben und die Ausgabe der Getränkedaten.
 
 Die Routen sind in einem Express Router zusammengefasst. Die Controller enthalten die Verarbeitung der Requests und greifen über das Mongoose Model auf die Datenbank zu. Eine zentrale Middleware verarbeitet Fehler und sendet eine passende Antwort mit Statuscode und Fehlermeldung.
 
@@ -41,7 +41,7 @@ Die API verbindet sich zuerst mit MongoDB und läuft anschließend unter `http:/
 | PATCH | `/drinks/:id/menu` | `200` mit dem aktualisierten Getränk |
 | DELETE | `/drinks/:id` | `204` mit leerem Response Body |
 
-Ersetze `:id` durch die `_id` eines gespeicherten Getränks. Neue Getränke erhalten standardmäßig `onMenu: false`. Mit PATCH legst du fest, ob ein Getränk auf der Getränkekarte steht. Solange `onMenu` den Wert `true` hat, kann es nicht gelöscht werden.
+Ersetze `:id` durch die `_id` eines gespeicherten Getränks. Die ID muss aus 24 Hexzeichen bestehen. Neue Getränke erhalten standardmäßig `onMenu: false`. Mit PATCH legst du fest, ob ein Getränk auf der Getränkekarte steht. Solange `onMenu` den Wert `true` hat, kann es nicht gelöscht werden.
 
 ## Mit Postman ausprobieren
 
@@ -50,11 +50,11 @@ Ersetze `:id` durch die `_id` eines gespeicherten Getränks. Neue Getränke erha
 
 ```json
 {
-  "name": "Mate"
+  "name": "  Mate  "
 }
 ```
 
-Die Antwort enthält das neue Getränk mit seiner `_id`. Der `Location` Header enthält den Pfad des Getränks.
+Die Leerzeichen am Anfang und Ende werden entfernt. Gespeichert wird `Mate`. Die Antwort enthält die Felder `_id`, `name` und `onMenu`. `_id` ist ein String. Der `Location` Header enthält den Pfad des Getränks.
 
 3. Kopiere die `_id` aus der Antwort und verwende sie für `GET http://localhost:3000/drinks/DEINE_ID`.
 4. Sende `PATCH http://localhost:3000/drinks/DEINE_ID/menu` mit diesem JSON Body, um das Getränk auf die Karte zu setzen.
@@ -79,12 +79,33 @@ Die Antwort enthält das neue Getränk mit seiner `_id`. Der `Location` Header e
 
 Verwende für `onMenu` die Boolean Werte `true` oder `false` ohne Anführungszeichen. `"true"` ist ein String und wird mit `400` abgelehnt.
 
+## Validierung
+
+| Eingabe | Regel |
+| --- | --- |
+| `name` beim Erstellen | Muss ein String sein und nach dem Entfernen äußerer Leerzeichen mindestens ein Zeichen enthalten |
+| `onMenu` beim Ändern | Muss der Boolean Wert `true` oder `false` sein |
+| `id` im Pfad | Muss aus 24 Hexzeichen bestehen |
+| Zusätzliche Felder im JSON Body | Werden bei POST und PATCH abgelehnt |
+
+Probiere zum Beispiel einen POST Request mit diesem Body. Die Antwort ist `400`, weil `price` nicht zum Schema gehört.
+
+```json
+{
+  "name": "Mate",
+  "price": 3
+}
+```
+
+Die TypeScript Typen für die Eingaben und die Ausgabe werden mit `z.infer` aus den Zod Schemas abgeleitet. Der Serializer wählt die Felder `_id`, `name` und `onMenu` für die Antwort aus, wandelt die ObjectId in einen String um und prüft die Ausgabe. Interne Mongoose Felder wie `__v` werden nicht mitgesendet.
+
 ## Fehler ausprobieren
 
 | Request oder Situation | Status |
 | --- | --- |
 | GET mit einer ungültigen ID, zum Beispiel `/drinks/abc` | `400` |
-| POST mit leerem JSON Objekt `{}` | `400` |
+| POST mit leerem JSON Objekt `{}` oder einem Namen nur aus Leerzeichen | `400` |
+| POST oder PATCH mit zusätzlichen Feldern | `400` |
 | PATCH mit fehlendem `onMenu` oder einem anderen Typ als Boolean | `400` |
 | Ungültiges JSON im Request Body | `400` |
 | GET oder PATCH mit einer gültigen ID ohne passenden Eintrag | `404` |
@@ -93,7 +114,21 @@ Verwende für `onMenu` die Boolean Werte `true` oder `false` ohne Anführungszei
 | Request Body überschreitet das Größenlimit des JSON Parsers | `413` |
 | Nicht unterstützte Zeichenkodierung oder Komprimierung des Request Bodys | `415` |
 
-Die Fehlerantwort enthält eine `message`, zum Beispiel beim Löschen eines Getränks auf der Karte:
+Zod Fehler enthalten eine `message` und eine Liste mit `issues`. Ein POST Request mit `{"name":"   "}` liefert zum Beispiel:
+
+```json
+{
+  "message": "Ungültige Eingabedaten.",
+  "issues": [
+    {
+      "field": "name",
+      "message": "Name darf nicht leer sein."
+    }
+  ]
+}
+```
+
+Andere Fehlerantworten enthalten eine `message`, zum Beispiel beim Löschen eines Getränks auf der Karte:
 
 ```json
 {
@@ -127,17 +162,18 @@ Die Anwendung verwendet die Datenbank `drinks` und die Collection `drinks`. Der 
 | --- | --- |
 | `src/App.ts` | Express und globale Middleware einrichten, Router einbinden und Server starten |
 | `src/routes/drinkRoutes.ts` | HTTP Methoden und Pfade mit den Controllern verbinden |
-| `src/controllers/drinkControllerWithMiddleware.ts` | Aktive Controller mit Weitergabe der Fehler an die zentrale Middleware |
+| `src/controllers/drinkController.ts` | Validierte Eingaben verarbeiten, Daten speichern und Antworten senden |
 | `src/middleware/errorHandler.ts` | Fehler in passende Statuscodes und JSON Antworten übersetzen |
-| `src/errors/` | Eigene Fehlerklassen und ein Vergleichsbeispiel für eine allgemeinere Fehlerklasse |
+| `src/middleware/validateBody.ts` | JSON Body mit dem übergebenen Zod Schema prüfen und aufbereitete Daten weitergeben |
+| `src/schemas/drinkSchemas.ts` | Zod Schemas und daraus abgeleitete TypeScript Typen definieren |
+| `src/serializers/drinkSerializer.ts` | Getränkedaten für die Antwort aufbereiten und prüfen |
+| `src/errors/` | Eigene Fehlerklassen für unbekannte Routen, fehlende Getränke und Getränke auf der Karte |
 | `src/models/Drink.ts` | Mongoose Schema und Model für Getränke definieren |
 | `src/db.ts` | Verbindung mit MongoDB herstellen |
 | `src/middleware/requestLogger.ts` | Zeitpunkt, Methode und Pfad jedes Requests im Terminal ausgeben |
 | `src/middleware/preventCaching.ts` | Den Header `Cache-Control: no-store` setzen |
 
 Der Router wird in `src/App.ts` unter `/drinks` eingebunden. Der Pfad `/:id/menu` im Router gehört deshalb zum Endpunkt `/drinks/:id/menu`.
-
-`drinkController.ts` zeigt den vorherigen Stand ohne zentrale Fehlerbehandlung. `drinkControllerWithTryCatch.ts` zeigt eine Variante mit Fehlerantworten direkt im Controller. Beide dienen zum Vergleich und sind nicht im Router eingebunden. Auch `src/errors/AppError.ts` ist ein Vergleichsbeispiel und wird nicht verwendet.
 
 ## Weitere Befehle
 
