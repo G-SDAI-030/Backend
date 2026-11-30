@@ -2,9 +2,7 @@
 
 Eine HTTP API zur Verwaltung von Getränken mit Express, TypeScript und MongoDB. Mongoose übernimmt das Lesen und Speichern der Getränke.
 
-Die Routen sind in einem Express Router zusammengefasst. Die Controller enthalten die Verarbeitung der Requests und greifen über das Mongoose Model auf die Datenbank zu.
-
-Middleware protokolliert die Requests, setzt Header gegen das Speichern der Antworten im Cache und ergänzt die CORS Konfiguration für ein lokales Frontend.
+Die Routen sind in einem Express Router zusammengefasst. Die Controller enthalten die Verarbeitung der Requests und greifen über das Mongoose Model auf die Datenbank zu. Eine zentrale Middleware verarbeitet Fehler und sendet eine passende Antwort mit Statuscode und Fehlermeldung.
 
 ## Setup und Start
 
@@ -35,14 +33,15 @@ Die API verbindet sich zuerst mit MongoDB und läuft anschließend unter `http:/
 
 ## Endpunkte
 
-| Methode | Pfad          | Antwort bei Erfolg                       |
-| ------- | ------------- | ---------------------------------------- |
-| GET     | `/drinks`     | `200` mit allen Getränken als JSON Array |
-| GET     | `/drinks/:id` | `200` mit dem gefundenen Getränk         |
-| POST    | `/drinks`     | `201` mit dem neu angelegten Getränk     |
-| DELETE  | `/drinks/:id` | `204` mit leerem Response Body           |
+| Methode | Pfad | Antwort bei Erfolg |
+| --- | --- | --- |
+| GET | `/drinks` | `200` mit allen Getränken als JSON Array |
+| GET | `/drinks/:id` | `200` mit dem gefundenen Getränk |
+| POST | `/drinks` | `201` mit dem neu angelegten Getränk |
+| PATCH | `/drinks/:id/menu` | `200` mit dem aktualisierten Getränk |
+| DELETE | `/drinks/:id` | `204` mit leerem Response Body |
 
-Ersetze `:id` durch die `_id` eines gespeicherten Getränks.
+Ersetze `:id` durch die `_id` eines gespeicherten Getränks. Neue Getränke erhalten standardmäßig `onMenu: false`. Mit PATCH legst du fest, ob ein Getränk auf der Getränkekarte steht. Solange `onMenu` den Wert `true` hat, kann es nicht gelöscht werden.
 
 ## Mit Postman ausprobieren
 
@@ -58,9 +57,51 @@ Ersetze `:id` durch die `_id` eines gespeicherten Getränks.
 Die Antwort enthält das neue Getränk mit seiner `_id`. Der `Location` Header enthält den Pfad des Getränks.
 
 3. Kopiere die `_id` aus der Antwort und verwende sie für `GET http://localhost:3000/drinks/DEINE_ID`.
-4. Sende `DELETE http://localhost:3000/drinks/DEINE_ID` und prüfe anschließend mit `GET /drinks`, ob das Getränk aus der Liste entfernt wurde.
+4. Sende `PATCH http://localhost:3000/drinks/DEINE_ID/menu` mit diesem JSON Body, um das Getränk auf die Karte zu setzen.
 
-Verwende für die einzelnen Getränke eine gültige MongoDB ObjectId. Ein GET Request für eine gültige ID ohne passenden Eintrag liefert `404`. Auch unbekannte Routen liefern `404`. DELETE antwortet mit `204`, selbst wenn zu einer gültigen ID bereits kein Eintrag mehr existiert.
+```json
+{
+  "onMenu": true
+}
+```
+
+5. Sende `DELETE http://localhost:3000/drinks/DEINE_ID`. Du erhältst `409`, weil das Getränk noch auf der Karte steht. Es bleibt gespeichert.
+6. Sende denselben PATCH Request mit diesem JSON Body.
+
+```json
+{
+  "onMenu": false
+}
+```
+
+7. Sende den DELETE Request erneut. Jetzt erhältst du `204` ohne Response Body.
+8. Rufe dieselbe ID mit GET ab. Die API antwortet mit `404`, weil das Getränk gelöscht wurde.
+
+Verwende für `onMenu` die Boolean Werte `true` oder `false` ohne Anführungszeichen. `"true"` ist ein String und wird mit `400` abgelehnt.
+
+## Fehler ausprobieren
+
+| Request oder Situation | Status |
+| --- | --- |
+| GET mit einer ungültigen ID, zum Beispiel `/drinks/abc` | `400` |
+| POST mit leerem JSON Objekt `{}` | `400` |
+| PATCH mit fehlendem `onMenu` oder einem anderen Typ als Boolean | `400` |
+| Ungültiges JSON im Request Body | `400` |
+| GET oder PATCH mit einer gültigen ID ohne passenden Eintrag | `404` |
+| Unbekannte Route, zum Beispiel `/unbekannt` | `404` |
+| DELETE für ein Getränk mit `onMenu: true` | `409` |
+| Request Body überschreitet das Größenlimit des JSON Parsers | `413` |
+| Nicht unterstützte Zeichenkodierung oder Komprimierung des Request Bodys | `415` |
+
+Die Fehlerantwort enthält eine `message`, zum Beispiel beim Löschen eines Getränks auf der Karte:
+
+```json
+{
+  "message": "Nimm den Drink zuerst von der Getränkekarte."
+}
+```
+
+DELETE antwortet mit `204`, wenn zu einer gültigen ID bereits kein Eintrag mehr existiert. Unerwartete Fehler werden mit `500` und der Meldung `Interner Serverfehler.` beantwortet.
 
 ## Middleware ausprobieren
 
@@ -82,22 +123,26 @@ Die Anwendung verwendet die Datenbank `drinks` und die Collection `drinks`. Der 
 
 ## Projektstruktur
 
-| Datei                                | Aufgabe                                                                      |
-| ------------------------------------ | ---------------------------------------------------------------------------- |
+| Datei oder Ordner | Aufgabe |
+| --- | --- |
 | `src/App.ts` | Express und globale Middleware einrichten, Router einbinden und Server starten |
-| `src/routes/drinkRoutes.ts`          | HTTP Methoden und Pfade mit den Controllern verbinden                        |
-| `src/controllers/drinkController.ts` | Requests verarbeiten und Antworten senden                                    |
-| `src/models/Drink.ts`                | Mongoose Schema und Model für Getränke definieren                            |
-| `src/db.ts`                          | Verbindung mit MongoDB herstellen                                            |
+| `src/routes/drinkRoutes.ts` | HTTP Methoden und Pfade mit den Controllern verbinden |
+| `src/controllers/drinkControllerWithMiddleware.ts` | Aktive Controller mit Weitergabe der Fehler an die zentrale Middleware |
+| `src/middleware/errorHandler.ts` | Fehler in passende Statuscodes und JSON Antworten übersetzen |
+| `src/errors/` | Eigene Fehlerklassen und ein Vergleichsbeispiel für eine allgemeinere Fehlerklasse |
+| `src/models/Drink.ts` | Mongoose Schema und Model für Getränke definieren |
+| `src/db.ts` | Verbindung mit MongoDB herstellen |
 | `src/middleware/requestLogger.ts` | Zeitpunkt, Methode und Pfad jedes Requests im Terminal ausgeben |
 | `src/middleware/preventCaching.ts` | Den Header `Cache-Control: no-store` setzen |
 
-Der Router wird in `src/App.ts` unter `/drinks` eingebunden. Der Pfad `/:id` im Router gehört deshalb zum Endpunkt `/drinks/:id`.
+Der Router wird in `src/App.ts` unter `/drinks` eingebunden. Der Pfad `/:id/menu` im Router gehört deshalb zum Endpunkt `/drinks/:id/menu`.
+
+`drinkController.ts` zeigt den vorherigen Stand ohne zentrale Fehlerbehandlung. `drinkControllerWithTryCatch.ts` zeigt eine Variante mit Fehlerantworten direkt im Controller. Beide dienen zum Vergleich und sind nicht im Router eingebunden. Auch `src/errors/AppError.ts` ist ein Vergleichsbeispiel und wird nicht verwendet.
 
 ## Weitere Befehle
 
-| Befehl              | Funktion                                                |
-| ------------------- | ------------------------------------------------------- |
-| `npm run typecheck` | TypeScript Typen prüfen                                 |
-| `npm run build`     | JavaScript Dateien im Ordner `dist/` erzeugen           |
-| `npm start`         | Projekt bauen und den erzeugten JavaScript Code starten |
+| Befehl | Funktion |
+| --- | --- |
+| `npm run typecheck` | TypeScript Typen prüfen |
+| `npm run build` | JavaScript Dateien im Ordner `dist/` erzeugen |
+| `npm start` | Projekt bauen und den erzeugten JavaScript Code starten |
