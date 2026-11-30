@@ -1,0 +1,262 @@
+{
+  "info": {
+    "name": "MCP Grundlagen – zwei Agents",
+    "description": "Starte zuerst den MCP Server im Ordner mcp und danach die API. baseUrl zeigt auf http://127.0.0.1:3000. Die API verwendet das in ihrer .env eingestellte Modell. Die Tools kommen vom separaten HTTP MCP Server. Gültige Anfragen lösen echte Modellaufrufe aus. Bei both arbeiten zwei unabhängige Agents parallel.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:3000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Bestellstatus",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Welchen Status hat ORD-1001?\",\n  \"mode\": \"order\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/assistant",
+        "description": "Erwartet 200: answers enthält einen Eintrag für order. Das MCP Tool liefert versendet für ORD-1001. Die Wortwahl der Antwort kann variieren."
+      }
+    },
+    {
+      "name": "02 Rückgaberegeln",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Welche Rückgabefrist gilt und wie läuft die Rückgabe ab?\",\n  \"mode\": \"return\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/assistant",
+        "description": "Erwartet 200: answers enthält einen Eintrag für return. Allgemeine Regeln: 30 Tage ab Lieferung, ungeöffnete Ware und die drei hinterlegten Schritte. Keine Prüfung einer konkreten Bestellung."
+      }
+    },
+    {
+      "name": "03 Beide Agents",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Welchen Status hat ORD-1001? Welche allgemeinen Rückgaberegeln gelten?\",\n  \"mode\": \"both\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/assistant",
+        "description": "Erwartet 200: answers enthält zwei getrennte Antworten für order und return. Der Koordinator startet beide Agents parallel. Die Agents teilen ihren Gesprächsverlauf nicht."
+      }
+    },
+    {
+      "name": "04 Unbekannte Bestellung",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Welchen Status hat ORD-9999?\",\n  \"mode\": \"order\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/assistant",
+        "description": "Das MCP Tool liefert isError. Der Agent soll mit 200 erklären, dass die Bestellung nicht gefunden wurde. Kein erfundener Status."
+      }
+    },
+    {
+      "name": "05 Bestellnummer fehlt",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Welchen Status hat meine Bestellung?\",\n  \"mode\": \"order\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/assistant",
+        "description": "Erwartet 200: Der Bestellagent bittet um die Bestellnummer. Das Modell darf keine Nummer erfinden. Ein Tool Aufruf ist hier noch nicht sinnvoll."
+      }
+    },
+    {
+      "name": "06 Leerer Text",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"\",\n  \"mode\": \"order\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/assistant",
+        "description": "Erwartet 400. Die Validierung lehnt die Eingabe vor dem Modellaufruf ab."
+      }
+    },
+    {
+      "name": "07 Unbekannter mode",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Welchen Status hat ORD-1001?\",\n  \"mode\": \"unknown\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/assistant",
+        "description": "Erwartet 400. Nur order, return oder both sind erlaubt."
+      }
+    },
+    {
+      "name": "08 Zusätzliches Feld",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"Welchen Status hat ORD-1001?\",\n  \"mode\": \"order\",\n  \"extra\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/assistant",
+        "description": "Erwartet 400. Zusätzliche Felder werden abgelehnt."
+      }
+    },
+    {
+      "name": "09 Ungültiges JSON",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"text\":\"Welchen Status hat ORD-1001?\",\"mode\":\"order\",}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/assistant",
+        "description": "Erwartet 400. Der Body enthält absichtlich ungültiges JSON. Der Server bleibt erreichbar."
+      }
+    }
+  ]
+}
