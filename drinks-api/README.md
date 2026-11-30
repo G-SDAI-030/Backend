@@ -2,6 +2,8 @@
 
 Eine HTTP API zur Verwaltung von Getränken mit Express, TypeScript und MongoDB. Mongoose übernimmt das Lesen und Speichern der Getränke.
 
+Die Routen sind in einem Express Router zusammengefasst. Die Controller enthalten die Verarbeitung der Requests und greifen über das Mongoose Model auf die Datenbank zu.
+
 ## Setup und Start
 
 Voraussetzungen sind Node.js 26 und ein erreichbarer MongoDB Server.
@@ -12,7 +14,7 @@ Voraussetzungen sind Node.js 26 und ein erreichbarer MongoDB Server.
 npm ci
 ```
 
-Erstelle im Projektordner eine Datei namens `.env`. Trage die Verbindungsadresse deiner MongoDB Instanz ein. Für einen lokalen Server mit Standardkonfiguration kannst du folgende Werte verwenden.
+Kopiere `.env.example` als `.env` in den Projektordner. Trage dort die Verbindungsadresse deiner MongoDB Instanz ein. Für einen lokalen Server mit Standardkonfiguration kannst du folgende Werte verwenden.
 
 ```dotenv
 MONGO_URI=mongodb://127.0.0.1:27017
@@ -61,6 +63,18 @@ Verwende für die einzelnen Getränke eine gültige MongoDB ObjectId. Ein GET Re
 ## Daten
 
 Die Anwendung verwendet die Datenbank `drinks` und die Collection `drinks`. Der Datenbankname ist in `src/db.ts` festgelegt. Die Getränke bleiben nach einem Neustart der API gespeichert.
+
+## Projektstruktur
+
+| Datei                                | Aufgabe                                                                      |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| `src/App.ts`                         | Express einrichten, Router einbinden, Datenbank verbinden und Server starten |
+| `src/routes/drinkRoutes.ts`          | HTTP Methoden und Pfade mit den Controllern verbinden                        |
+| `src/controllers/drinkController.ts` | Requests verarbeiten und Antworten senden                                    |
+| `src/models/Drink.ts`                | Mongoose Schema und Model für Getränke definieren                            |
+| `src/db.ts`                          | Verbindung mit MongoDB herstellen                                            |
+
+Der Router wird in `src/App.ts` unter `/drinks` eingebunden. Der Pfad `/:id` im Router gehört deshalb zum Endpunkt `/drinks/:id`.
 
 ## Weitere Befehle
 

@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { Drink } from './models/Drink.ts';
+import { Drink } from '../models/Drink.ts';
 
 export async function listDrinks(_req: Request, res: Response) {
     const drinks = await Drink.find();
