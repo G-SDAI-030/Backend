@@ -1,5 +1,7 @@
 import { z } from 'zod/v4';
 
+// Auch hier bezüglich SoC (Seperation of Concerns) die Validierung der Umgebungsvariablen in einer eigenen Datei
+
 const configSchema = z.object({
     MONGO_URI: z.string().min(1),
     ACCESS_TOKEN_SECRET: z.string().min(32),

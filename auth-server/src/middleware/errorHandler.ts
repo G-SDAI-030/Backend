@@ -1,10 +1,26 @@
 import type { ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod/v4';
+import { AccessTokenError } from '../errors/AccessTokenError.ts';
 import { AuthError } from '../errors/AuthError.ts';
 
 export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
     if (res.headersSent) {
         next(error);
+        return;
+    }
+
+    if (error instanceof AccessTokenError) {
+        let challenge = 'Bearer';
+        if (error.code === 'ACCESS_TOKEN_INVALID') {
+            challenge = 'Bearer error="invalid_token"';
+        }
+        if (error.code === 'ACCESS_TOKEN_EXPIRED') {
+            challenge = 'Bearer error="invalid_token", error_description="The access token expired"';
+        }
+        res.set('WWW-Authenticate', challenge).status(401).json({
+            code: error.code,
+            message: error.message,
+        });
         return;
     }
 
