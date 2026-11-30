@@ -2,7 +2,7 @@
 
 Eine HTTP API zur Verwaltung von Getränken mit Express, TypeScript und MongoDB. Mongoose übernimmt das Lesen und Speichern der Getränke. Zod prüft die Eingaben und die Ausgabe der Getränkedaten.
 
-Das Projekt besteht aus zwei Diensten. Der Auth Server registriert Benutzer, prüft die Anmeldung und stellt Tokens aus. Die Drinks API liest und ändert Getränke. Bei schreibenden Requests prüft sie den Access Token anhand seiner Signatur.
+Das Projekt besteht aus zwei Diensten. Der Auth Server registriert Benutzer, prüft die Anmeldung und stellt Tokens aus. Die Drinks API liest und ändert Getränke. Bei schreibenden Requests prüft sie die Signatur und die Claims des Access Tokens und macht die geprüfte Benutzer ID und Rollen über `req.user` verfügbar.
 
 ## Setup und Start
 
@@ -27,10 +27,10 @@ Trage **denselben Wert** in beide `.env` Dateien unter `ACCESS_TOKEN_SECRET` ein
 
 Starte MongoDB, falls du es lokal nutzt. Öffne anschließend für jeden Dienst ein Terminal im angegebenen Ordner und führe dort `npm run dev` aus.
 
-| Dienst | Ordner | Adresse |
-| --- | --- | --- |
+| Dienst      | Ordner         | Adresse                 |
+| ----------- | -------------- | ----------------------- |
 | Auth Server | `auth-server/` | `http://127.0.0.1:3001` |
-| Drinks API | `api/` | `http://127.0.0.1:3000` |
+| Drinks API  | `api/`         | `http://127.0.0.1:3000` |
 
 Mit `Ctrl+C` beendest du den jeweiligen Dienst. Nach Änderungen startest du ihn neu.
 
@@ -38,21 +38,23 @@ Mit `Ctrl+C` beendest du den jeweiligen Dienst. Nach Änderungen startest du ihn
 
 ### Auth Server
 
-| Methode | Pfad | Antwort bei Erfolg |
-| --- | --- | --- |
-| POST | `/auth/register` | `201` mit Access Token und Refresh Cookie |
-| POST | `/auth/login` | `200` mit Access Token und Refresh Cookie |
-| POST | `/auth/refresh` | `200` mit neuem Access Token und neuem Refresh Cookie |
+| Methode | Pfad             | Antwort bei Erfolg                                                            |
+| ------- | ---------------- | ----------------------------------------------------------------------------- |
+| POST    | `/auth/register` | `201` mit Access Token und Refresh Cookie                                     |
+| POST    | `/auth/login`    | `200` mit Access Token und Refresh Cookie                                     |
+| POST    | `/auth/refresh`  | `200` mit neuem Access Token und neuem Refresh Cookie                         |
+| GET     | `/auth/me`       | `200` mit ID, E Mail Adresse und Rollen für den Benutzer aus dem Access Token |
+| DELETE  | `/auth/logout`   | `200` mit einer Bestätigung und einem Header zum Löschen des Refresh Cookies  |
 
 ### Drinks API
 
-| Methode | Pfad | Access Token | Antwort bei Erfolg |
-| --- | --- | --- | --- |
-| GET | `/drinks` | Öffentlich | `200` mit allen Getränken als JSON Array |
-| GET | `/drinks/:id` | Öffentlich | `200` mit dem gefundenen Getränk |
-| POST | `/drinks` | Erforderlich | `201` mit dem neu angelegten Getränk |
-| PATCH | `/drinks/:id/menu` | Erforderlich | `200` mit dem aktualisierten Getränk |
-| DELETE | `/drinks/:id` | Erforderlich | `204` mit leerem Response Body |
+| Methode | Pfad               | Access Token | Antwort bei Erfolg                       |
+| ------- | ------------------ | ------------ | ---------------------------------------- |
+| GET     | `/drinks`          | Öffentlich   | `200` mit allen Getränken als JSON Array |
+| GET     | `/drinks/:id`      | Öffentlich   | `200` mit dem gefundenen Getränk         |
+| POST    | `/drinks`          | Erforderlich | `201` mit dem neu angelegten Getränk     |
+| PATCH   | `/drinks/:id/menu` | Erforderlich | `200` mit dem aktualisierten Getränk     |
+| DELETE  | `/drinks/:id`      | Erforderlich | `204` mit leerem Response Body           |
 
 Ersetze `:id` durch die `_id` eines gespeicherten Getränks. Die ID muss aus 24 Hexzeichen bestehen. Neue Getränke haben `onMenu: false`. Solange ein Getränk auf der Karte steht, lässt es sich nicht löschen.
 
@@ -69,7 +71,8 @@ Ersetze `:id` durch die `_id` eines gespeicherten Getränks. Die ID muss aus 24 
 ```
 
 3. Melde dich mit denselben Daten über `POST http://127.0.0.1:3001/auth/login` an. Kopiere `accessToken` aus der JSON Antwort.
-4. Sende `POST http://127.0.0.1:3000/drinks` mit dem folgenden Body. Ohne Token antwortet die API mit `401`. Wähle dann im Tab **Authorization** den Typ **Bearer Token**, trage den Access Token ein und sende erneut. Die API antwortet mit `201`.
+4. Sende `GET http://127.0.0.1:3001/auth/me` mit dem Access Token unter **Authorization → Bearer Token**. Du erhältst `id`, `email` und `roles` des angemeldeten Benutzers.
+5. Sende `POST http://127.0.0.1:3000/drinks` mit dem folgenden Body. Ohne Token antwortet die API mit `401`. Wähle dann im Tab **Authorization** den Typ **Bearer Token**, trage den Access Token ein und sende erneut. Die API antwortet mit `201`.
 
 ```json
 {
@@ -79,21 +82,26 @@ Ersetze `:id` durch die `_id` eines gespeicherten Getränks. Die ID muss aus 24 
 
 Die API speichert den Namen als `Mate` und gibt `_id`, `name` und `onMenu` zurück. Der `Location` Header enthält den Pfad des Getränks.
 
-5. Setze das Getränk mit `PATCH /drinks/:id/menu` und `{"onMenu": true}` auf die Karte. Ein anschließendes `DELETE /drinks/:id` liefert `409`. Setze `onMenu` mit PATCH wieder auf `false` und lösche das Getränk erneut. Verwende für PATCH und DELETE den Access Token.
-6. Sende `POST http://127.0.0.1:3001/auth/refresh` ohne JSON Body. Postman kann den bei Anmeldung gespeicherten Cookie `refreshToken` automatisch mitsenden. Verwende bei Anmeldung und Refresh denselben Host. Kopiere den neuen Access Token aus der Antwort für weitere Requests an die Drinks API.
+6. Setze das Getränk mit `PATCH /drinks/:id/menu` und `{"onMenu": true}` auf die Karte. Ein anschließendes `DELETE /drinks/:id` liefert `409`. Setze `onMenu` mit PATCH wieder auf `false` und lösche das Getränk erneut. Verwende für PATCH und DELETE den Access Token.
+7. Sende `POST http://127.0.0.1:3001/auth/refresh` ohne JSON Body. Postman kann den bei Anmeldung gespeicherten Cookie `refreshToken` automatisch mitsenden. Verwende bei Anmeldung und Refresh denselben Host. Kopiere den neuen Access Token aus der Antwort für weitere Requests an die Drinks API.
+8. Sende `DELETE http://127.0.0.1:3001/auth/logout` mit dem Refresh Cookie. Der Auth Server löscht den gespeicherten Refresh Token und lässt den Cookie entfernen. Ein erneuter Request an `/auth/refresh` liefert danach `401`.
+
+Ein bereits ausgestellter Access Token bleibt nach dem Logout bis zu seinem Ablauf gültig. Ein Access Token gilt 15 Minuten.
 
 ## Validierung und Fehler
 
-| Request oder Situation | Status |
-| --- | --- |
-| Ungültige ID, leerer Getränkename, zusätzlicher Body Eintrag oder `onMenu` als String | `400` |
-| Ungültige E Mail Adresse oder Passwort außerhalb der erlaubten Länge | `400` |
-| Fehlender, ungültiger oder abgelaufener Access Token bei einem schreibenden Request | `401` |
-| Falsche Anmeldedaten oder fehlender oder ungültiger Refresh Cookie | `401` |
-| GET oder PATCH mit einer gültigen ID ohne passenden Eintrag | `404` |
-| Doppelte Registrierung oder Getränk beim Löschen noch auf der Karte | `409` |
+| Request oder Situation                                                                                                    | Status |
+| ------------------------------------------------------------------------------------------------------------------------- | ------ |
+| Ungültige ID, leerer Getränkename, zusätzlicher Body Eintrag oder `onMenu` als String                                     | `400`  |
+| Ungültige E Mail Adresse oder Passwort außerhalb der erlaubten Länge                                                      | `400`  |
+| Fehlender, ungültiger oder abgelaufener Access Token bei `/auth/me` oder bei einem schreibenden Request an die Drinks API | `401`  |
+| Falsche Anmeldedaten oder fehlender oder ungültiger Refresh Cookie                                                        | `401`  |
+| GET oder PATCH mit einer gültigen ID ohne passenden Eintrag                                                               | `404`  |
+| Doppelte Registrierung oder Getränk beim Löschen noch auf der Karte                                                       | `409`  |
 
 Zod lehnt zusätzliche Felder ab. Der Name eines Getränks darf nach dem Entfernen äußerer Leerzeichen nicht leer sein. `onMenu` erwartet den Boolean Wert `true` oder `false` ohne Anführungszeichen. Das Passwort muss mindestens acht Zeichen haben und darf in UTF-8 höchstens 72 Bytes belegen. Zod Fehler enthalten eine `message` und eine Liste mit `issues`.
+
+Bei einem Access Token Fehler liefert der jeweilige Dienst zusätzlich zur `message` einen `code`. `ACCESS_TOKEN_REQUIRED` steht für einen fehlenden oder falsch aufgebauten Bearer Header, `ACCESS_TOKEN_INVALID` für ein ungültiges Token und `ACCESS_TOKEN_EXPIRED` für ein abgelaufenes Token.
 
 ## Daten
 
@@ -101,9 +109,9 @@ Beide Dienste verwenden die MongoDB Datenbank `drinks`. Die API speichert ihre G
 
 ## Projektstruktur
 
-| Ordner | Aufgabe |
-| --- | --- |
-| [api](api/README.md) | Getränke verwalten und Access Tokens prüfen |
-| [auth-server](auth-server/README.md) | Benutzer registrieren, Anmeldedaten prüfen und Tokens ausstellen |
+| Ordner                               | Aufgabe                                                                      |
+| ------------------------------------ | ---------------------------------------------------------------------------- |
+| [api](api/README.md)                 | Getränke verwalten und Access Tokens prüfen                                  |
+| [auth-server](auth-server/README.md) | Benutzer anmelden, Tokens ausstellen, das eigene Profil abrufen und abmelden |
 
 In jedem Dienst kannst du mit `npm run typecheck` die TypeScript Typen prüfen und mit `npm run build` die JavaScript Dateien in `dist/` erzeugen. Mit `npm start` startest du den gebauten Dienst.

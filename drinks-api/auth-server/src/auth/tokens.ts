@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { Response } from 'express';
+import type { CookieOptions, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import type { Types } from 'mongoose';
 import { config } from '../config.ts';
@@ -10,6 +10,8 @@ import { RefreshToken } from '../models/RefreshToken.ts';
 export const REFRESH_COOKIE = 'refreshToken';
 const ACCESS_TOKEN_SECONDS = 15 * 60;
 const REFRESH_TOKEN_MS = 7 * 24 * 60 * 60 * 1000;
+// jsonwebtoken nutzt für die expiresIn Option Sekunden
+// JavaScripts Date.now() und die Express Cookie Option maxAge Millisekunden
 
 export function hashRefreshToken(token: string) {
     return createHash('sha256').update(token).digest('hex');
@@ -35,12 +37,20 @@ export async function createTokens(user: { _id: Types.ObjectId; roles: string[] 
     return { accessToken, refreshToken };
 }
 
+const refreshCookieOptions: CookieOptions = {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/auth',
+};
+
 export function setAuthCookie(res: Response, refreshToken: string) {
     res.cookie(REFRESH_COOKIE, refreshToken, {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-        path: '/auth',
+        ...refreshCookieOptions,
         maxAge: REFRESH_TOKEN_MS,
     });
+}
+
+export function clearAuthCookie(res: Response) {
+    res.clearCookie(REFRESH_COOKIE, refreshCookieOptions);
 }

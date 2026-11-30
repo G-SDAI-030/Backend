@@ -4,7 +4,7 @@ import { mongo } from 'mongoose';
 import { z } from 'zod/v4';
 import { AuthError } from '../errors/AuthError.ts';
 import type { Credentials } from '../schemas/authSchemas.ts';
-import { REFRESH_COOKIE, createTokens, hashRefreshToken, setAuthCookie } from '../auth/tokens.ts';
+import { REFRESH_COOKIE, clearAuthCookie, createTokens, hashRefreshToken, setAuthCookie } from '../auth/tokens.ts';
 import { RefreshToken } from '../models/RefreshToken.ts';
 import { User } from '../models/User.ts';
 
@@ -78,4 +78,32 @@ export const refresh: RequestHandler<unknown, TokenResponse> = async (req, res) 
     const { accessToken, refreshToken } = await createTokens(user);
     setAuthCookie(res, refreshToken);
     res.json({ accessToken });
+};
+
+export const me: RequestHandler = async (req, res) => {
+    if (!req.user) {
+        throw new AuthError(401, 'Anmeldung erforderlich.');
+    }
+
+    const user = await User.findById(req.user.id).select('email roles');
+    if (!user) {
+        throw new AuthError(404, 'Benutzer nicht gefunden.');
+    }
+
+    res.json({
+        id: user._id.toHexString(),
+        email: user.email,
+        roles: user.roles,
+    });
+};
+
+export const logout: RequestHandler = async (req, res) => {
+    const parsed = refreshCookieSchema.safeParse(req.cookies[REFRESH_COOKIE]);
+
+    if (parsed.success) {
+        await RefreshToken.deleteOne({ tokenHash: hashRefreshToken(parsed.data) });
+    }
+
+    clearAuthCookie(res);
+    res.json({ message: 'Abgemeldet.' });
 };

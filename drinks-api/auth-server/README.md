@@ -12,4 +12,8 @@ Die Vorlage `.env.example` enthält `MONGO_URI`, `PORT` und `ACCESS_TOKEN_SECRET
 
 Sende an `POST /auth/register` und `POST /auth/login` einen JSON Body mit `email` und `password`. Der Server gibt einen 15 Minuten gültigen Access Token als `accessToken` zurück und setzt den `HttpOnly` Cookie `refreshToken`.
 
-`POST /auth/refresh` liest den Cookie und ersetzt beide Tokens. Die Controller liegen in `src/controllers/authController.ts`. Die Token Funktionen liegen in `src/auth/tokens.ts`.
+`POST /auth/refresh` liest den Cookie und ersetzt beide Tokens. Mit `GET /auth/me` und einem gültigen Bearer Token rufst du ID, E Mail Adresse und Rollen des angemeldeten Benutzers ab.
+
+`DELETE /auth/logout` verwendet den Refresh Cookie, um den gespeicherten Refresh Token zu löschen, und entfernt den Cookie. Ein bereits ausgestellter Access Token bleibt bis zu seinem Ablauf gültig.
+
+Die Controller liegen in `src/controllers/authController.ts`. Die Token Funktionen liegen in `src/auth/tokens.ts`.
