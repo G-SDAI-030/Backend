@@ -14,6 +14,8 @@ Sende an `POST /auth/register` und `POST /auth/login` einen JSON Body mit `email
 
 `POST /auth/refresh` liest den Cookie und ersetzt beide Tokens. Mit `GET /auth/me` und einem gültigen Bearer Token rufst du ID, E Mail Adresse und Rollen des angemeldeten Benutzers ab.
 
+Neue Konten erhalten die Rolle `user`. Der Access Token enthält die Benutzer ID und die Rollen, die die Drinks API für ihre Berechtigungsprüfung verwendet.
+
 `DELETE /auth/logout` verwendet den Refresh Cookie, um den gespeicherten Refresh Token zu löschen, und entfernt den Cookie. Ein bereits ausgestellter Access Token bleibt bis zu seinem Ablauf gültig.
 
-Die Controller liegen in `src/controllers/authController.ts`. Die Token Funktionen liegen in `src/auth/tokens.ts`.
+Die Controller liegen in `src/controllers/authController.ts`. Die Token Funktionen liegen in `src/auth/tokens.ts`. Der Auth Server nutzt die Datenbank `drinks`.

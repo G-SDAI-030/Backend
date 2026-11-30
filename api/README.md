@@ -12,4 +12,8 @@ Die Vorlage `.env.example` enthält `MONGO_URI`, `PORT` und `ACCESS_TOKEN_SECRET
 
 `GET /drinks` und `GET /drinks/:id` sind öffentlich. Für `POST /drinks`, `PATCH /drinks/:id/menu` und `DELETE /drinks/:id` sendest du den Access Token als `Authorization: Bearer <accessToken>`.
 
-Die Middleware in `src/middleware/requireAccessToken.ts` verifiziert den Access Token und stellt die geprüfte Benutzer ID und Rollen in `req.user` bereit. Bei Fehlern gibt die API `401` mit einem Code für ein fehlendes, ungültiges oder abgelaufenes Token zurück. Die Verbindungsoption in `src/db.ts` wählt die Datenbank `drinks`.
+Die Middleware in `src/middleware/requireAccessToken.ts` verifiziert den Access Token und stellt die geprüfte Benutzer ID und Rollen in `req.user` bereit. Bei Fehlern gibt die API `401` mit einem Code für ein fehlendes, ungültiges oder abgelaufenes Token zurück.
+
+Beim Anlegen speichert die API `req.user.id` als `ownerId`. Bei PATCH und DELETE vergleicht die Regel `self` in `src/middleware/authorize.ts` diese ID mit der ID des angemeldeten Benutzers. Benutzer mit der Rolle `admin` dürfen jedes Getränk bearbeiten. Fehlt die Berechtigung, antwortet die API mit `403`.
+
+Die Verbindungsoption in `src/db.ts` wählt die Datenbank `drinks`.

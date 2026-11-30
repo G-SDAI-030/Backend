@@ -4,6 +4,7 @@ import { ZodError } from 'zod/v4';
 import { AccessTokenError } from '../errors/AccessTokenError.ts';
 import { DrinkNotFoundError } from '../errors/DrinkNotFoundError.ts';
 import { DrinkOnMenuError } from '../errors/DrinkOnMenuError.ts';
+import { ForbiddenError } from '../errors/ForbiddenError.ts';
 import { RouteNotFoundError } from '../errors/RouteNotFoundError.ts';
 
 export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
@@ -24,6 +25,11 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, nex
             code: error.code,
             message: error.message,
         });
+        return;
+    }
+
+    if (error instanceof ForbiddenError) {
+        res.status(403).json({ message: error.message });
         return;
     }
 
