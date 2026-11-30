@@ -22,6 +22,7 @@ export const drinkOutputSchema = z.strictObject({
     _id: drinkIdSchema,
     name: z.string(),
     onMenu: z.boolean(),
+    ownerId: drinkIdSchema.optional(),
 });
 
 export type DrinkDTO = z.infer<typeof drinkOutputSchema>;
