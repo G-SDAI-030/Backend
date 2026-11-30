@@ -4,8 +4,6 @@ import { AuthError } from './errors/AuthError.ts';
 import { errorHandler } from './middleware/errorHandler.ts';
 import { authRoutes } from './routes/authRoutes.ts';
 
-// Bezüglich SoC (Seperation of Concerns) haben wir hier api.ts erstellt und alle Express Konfiguration hier her verschoben. Jetzt hat App.ts nur noch die Aufgabe den Server zu starten.
-
 export const app = express();
 
 app.use((_req, res, next) => {

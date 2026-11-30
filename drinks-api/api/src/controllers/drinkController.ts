@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { AccessTokenError } from '../errors/AccessTokenError.ts';
 import { DrinkNotFoundError } from '../errors/DrinkNotFoundError.ts';
 import { DrinkOnMenuError } from '../errors/DrinkOnMenuError.ts';
 import { Drink } from '../models/Drink.ts';
@@ -43,7 +44,14 @@ export async function addDrink(
     next: NextFunction,
 ) {
     try {
-        const drink = await Drink.create({ name: req.body.name });
+        if (!req.user) {
+            throw new AccessTokenError('ACCESS_TOKEN_REQUIRED', 'Ein Bearer-Token ist erforderlich.');
+        }
+
+        const drink = await Drink.create({
+            name: req.body.name,
+            ownerId: req.user.id,
+        });
 
         const output = toDrinkDTO(drink);
 
@@ -93,6 +101,8 @@ export async function deleteDrink(
             if (drinkExists) {
                 throw new DrinkOnMenuError();
             }
+
+            throw new DrinkNotFoundError();
         }
 
         res.status(204).end();

@@ -10,7 +10,7 @@ import { RefreshToken } from '../models/RefreshToken.ts';
 export const REFRESH_COOKIE = 'refreshToken';
 const ACCESS_TOKEN_SECONDS = 15 * 60;
 const REFRESH_TOKEN_MS = 7 * 24 * 60 * 60 * 1000;
-// jsonwebtoken nutzt für die expiresIn Option Sekunden
+// jsonwebtoken nutzt für eine numerische expiresIn Option Sekunden
 // JavaScripts Date.now() und die Express Cookie Option maxAge Millisekunden
 
 export function hashRefreshToken(token: string) {
