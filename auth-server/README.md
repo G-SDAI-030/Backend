@@ -12,6 +12,8 @@ Die Vorlage `.env.example` enthält `MONGO_URI`, `PORT` und `ACCESS_TOKEN_SECRET
 
 Sende an `POST /auth/register` und `POST /auth/login` einen JSON Body mit `email` und `password`. Der Server gibt einen 15 Minuten gültigen Access Token als `accessToken` zurück und setzt den `HttpOnly` Cookie `refreshToken`.
 
+Im lokalen Setup leitet Vite die Requests des Frontends an `/auth` an diesen Dienst weiter. Der Browser speichert den Cookie und sendet ihn bei Refresh und Logout mit.
+
 `POST /auth/refresh` liest den Cookie und ersetzt beide Tokens. Mit `GET /auth/me` und einem gültigen Bearer Token rufst du ID, E Mail Adresse und Rollen des angemeldeten Benutzers ab.
 
 Neue Konten erhalten die Rolle `user`. Der Access Token enthält die Benutzer ID und die Rollen, die die Drinks API für ihre Berechtigungsprüfung verwendet.

@@ -5,6 +5,7 @@ type DrinkForOutput = {
     _id: Types.ObjectId;
     name: string;
     onMenu: boolean;
+    ownerId?: Types.ObjectId | null;
 };
 
 export function toDrinkDTO(drink: DrinkForOutput): DrinkDTO {
@@ -12,6 +13,7 @@ export function toDrinkDTO(drink: DrinkForOutput): DrinkDTO {
         _id: drink._id.toHexString(),
         name: drink.name,
         onMenu: drink.onMenu,
+        ownerId: drink.ownerId?.toHexString(),
     });
 
     if (!result.success) {

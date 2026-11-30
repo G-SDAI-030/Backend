@@ -1,18 +1,19 @@
-# Drinks API
+# Drinks App
 
-Eine HTTP API zur Verwaltung von Getränken mit Express, TypeScript und MongoDB. Mongoose übernimmt das Lesen und Speichern der Getränke. Zod prüft die Eingaben und die Ausgabe der Getränkedaten.
+Eine Web App zur Verwaltung von Getränken mit React, Express, TypeScript und MongoDB.
 
-Das Projekt besteht aus zwei Diensten. Der Auth Server registriert Benutzer, prüft die Anmeldung und stellt Tokens aus. Die Drinks API liest und ändert Getränke. Bei schreibenden Requests prüft sie die Signatur und die Claims des Access Tokens und macht die geprüfte Benutzer ID und Rollen über `req.user` verfügbar. Beim Anlegen speichert die API diese Benutzer ID als `ownerId`.
+Der Auth Server meldet Benutzer an und stellt Tokens aus. Im Frontend kannst du Getränke ansehen, anlegen und verwalten. Die Drinks API prüft bei schreibenden Requests den Access Token. Änderungen und Löschungen sind dem Besitzer eines Getränks oder einem Admin erlaubt.
 
 ## Setup und Start
 
 Voraussetzungen sind Node.js 26 und ein erreichbarer MongoDB Server.
 
-Installiere die Abhängigkeiten beider Dienste aus dem Projektordner.
+Installiere die Abhängigkeiten aus dem Projektordner.
 
 ```bash
 npm --prefix auth-server ci
 npm --prefix api ci
+npm --prefix frontend ci
 ```
 
 Kopiere in `auth-server/` und `api/` jeweils `.env.example` als `.env`, falls die Datei dort noch fehlt. Für einen lokalen MongoDB Server ohne Anmeldung kannst du die vorgegebene `MONGO_URI` verwenden. Für Atlas oder einen Server mit Anmeldung trägst du jeweils deine Verbindungsadresse ein. Der verwendete MongoDB Benutzer braucht Zugriff auf die Datenbank `drinks`.
@@ -25,14 +26,25 @@ node -p "require('node:crypto').randomBytes(32).toString('hex')"
 
 Trage **denselben Wert** in beide `.env` Dateien unter `ACCESS_TOKEN_SECRET` ein. Der Auth Server signiert die Tokens damit und die API prüft die Signatur.
 
-Starte MongoDB, falls du es lokal nutzt. Öffne anschließend für jeden Dienst ein Terminal im angegebenen Ordner und führe dort `npm run dev` aus.
+Starte MongoDB, falls du es lokal nutzt. Öffne anschließend für jede App ein Terminal im angegebenen Ordner und führe dort `npm run dev` aus.
 
-| Dienst      | Ordner         | Adresse                 |
+| App         | Ordner         | Adresse                 |
 | ----------- | -------------- | ----------------------- |
-| Auth Server | `auth-server/` | `http://127.0.0.1:3001` |
-| Drinks API  | `api/`         | `http://127.0.0.1:3000` |
+| Auth Server | `auth-server/`  | `http://127.0.0.1:3001` |
+| Drinks API  | `api/`          | `http://127.0.0.1:3000` |
+| Frontend    | `frontend/`     | `http://127.0.0.1:5173` |
 
-Mit `Ctrl+C` beendest du den jeweiligen Dienst. Nach Änderungen startest du ihn neu.
+Öffne das Frontend unter `http://127.0.0.1:5173`. Vite leitet `/auth` an den Auth Server und `/drinks` an die Drinks API weiter. Für das Frontend reichen dabei die Standardwerte aus `frontend/src/config.ts`.
+
+Mit `Ctrl+C` beendest du die jeweilige App.
+
+## Im Browser ausprobieren
+
+1. Öffne das Frontend. Die Getränkeliste und die Detailseiten sind öffentlich.
+2. Registriere dich oder melde dich an. Wähle anschließend **Drink anlegen** und speichere ein Getränk.
+3. Setze das Getränk auf seiner Detailseite auf die Karte und nimm es wieder herunter.
+4. Melde dich ab und öffne das Getränk erneut. Es bleibt sichtbar. Melde dich mit einem zweiten Konto an, um zu prüfen, dass die Buttons zum Ändern und Löschen für dieses Konto fehlen.
+5. Melde dich wieder mit dem ersten Konto an. Auf der Detailseite kannst du das Getränk jetzt löschen.
 
 ## Endpunkte
 
@@ -80,7 +92,7 @@ Ersetze `:id` durch die `_id` eines gespeicherten Getränks. Die ID muss aus 24 
 }
 ```
 
-Die API speichert den Namen als `Mate` und gibt `_id`, `name` und `onMenu` zurück. Der `Location` Header enthält den Pfad des Getränks.
+Die API speichert den Namen als `Mate` und gibt `_id`, `name`, `onMenu` und `ownerId` zurück. Der `Location` Header enthält den Pfad des Getränks.
 
 6. Registriere einen zweiten Benutzer mit einer anderen E Mail Adresse oder melde dich mit einem zweiten Konto an. Sende `PATCH /drinks/:id/menu` mit der ID des gerade angelegten Getränks, dem Body `{"onMenu": true}` und dem Access Token des zweiten Benutzers. Die API antwortet mit `403`.
 7. Melde dich wieder mit dem ersten Konto an und wiederhole PATCH mit dessen Access Token. Die API antwortet mit `200`. Ein anschließendes `DELETE /drinks/:id` mit demselben Token liefert `409`, weil das Getränk auf der Karte steht. Setze `onMenu` mit PATCH auf `false` und lösche das Getränk erneut. Die API antwortet mit `204`.
@@ -109,7 +121,7 @@ Bei einem Access Token Fehler liefert der jeweilige Dienst zusätzlich zur `mess
 
 Beide Dienste verwenden die MongoDB Datenbank `drinks`. Die API speichert ihre Getränke in der Collection `drinks`. Der Auth Server speichert Benutzer in `drinks_auth_users` und die Hashes der Refresh Tokens in `drinks_auth_refresh_tokens`.
 
-Getränke aus früheren Branches haben noch keine `ownerId`. Sie bleiben lesbar. Bei diesen Einträgen darf nur ein Admin Änderungen vornehmen oder sie löschen.
+Getränke, die vor der Autorisierung angelegt wurden, haben keine `ownerId`. Sie bleiben lesbar. Bei diesen Einträgen darf nur ein Admin Änderungen vornehmen oder sie löschen.
 
 ## Projektstruktur
 
@@ -117,5 +129,6 @@ Getränke aus früheren Branches haben noch keine `ownerId`. Sie bleiben lesbar.
 | ------------------------------------ | ---------------------------------------------------------------------------- |
 | [api](api/README.md)                 | Getränke verwalten, Access Tokens und Berechtigungen prüfen                  |
 | [auth-server](auth-server/README.md) | Benutzer anmelden, Tokens ausstellen, das eigene Profil abrufen und abmelden |
+| [frontend](frontend/README.md)       | Getränke im Browser anzeigen und verwalten                                 |
 
-In jedem Dienst kannst du mit `npm run typecheck` die TypeScript Typen prüfen und mit `npm run build` die JavaScript Dateien in `dist/` erzeugen. Mit `npm start` startest du den gebauten Dienst.
+Mit `npm run build` baust du die jeweilige App. In `api/` und `auth-server/` kannst du zusätzlich mit `npm run typecheck` die TypeScript Typen prüfen. Mit `npm start` startest du den jeweiligen Backend Dienst.

@@ -16,4 +16,6 @@ Die Middleware in `src/middleware/requireAccessToken.ts` verifiziert den Access 
 
 Beim Anlegen speichert die API `req.user.id` als `ownerId`. Bei PATCH und DELETE vergleicht die Regel `self` in `src/middleware/authorize.ts` diese ID mit der ID des angemeldeten Benutzers. Benutzer mit der Rolle `admin` dürfen jedes Getränk bearbeiten. Fehlt die Berechtigung, antwortet die API mit `403`.
 
+Bei Getränken mit Besitzer enthält die JSON Antwort auch `ownerId`. Das Frontend zeigt anhand dieser ID und der Benutzerrolle die Buttons zum Ändern und Löschen. Im lokalen Setup gehen diese Requests über den Vite Proxy für `/drinks` an die API.
+
 Die Verbindungsoption in `src/db.ts` wählt die Datenbank `drinks`.
