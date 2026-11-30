@@ -7,6 +7,7 @@ import {
     deleteDrink,
 } from '../controllers/drinkController.ts';
 import { preventCaching } from '../middleware/preventCaching.ts';
+import { requireAccessToken } from '../middleware/requireAccessToken.ts';
 import { validateBody } from '../middleware/validateBody.ts';
 import {
     createDrinkSchema,
@@ -31,6 +32,6 @@ drinkRoutes.param('id', (req, _res, next) => {
 
 drinkRoutes.get('/', listDrinks);
 drinkRoutes.get('/:id', getDrink);
-drinkRoutes.post('/', validateBody(createDrinkSchema), addDrink);
-drinkRoutes.patch('/:id/menu', validateBody(updateDrinkMenuSchema), updateDrinkMenu);
-drinkRoutes.delete('/:id', deleteDrink);
+drinkRoutes.post('/', requireAccessToken, validateBody(createDrinkSchema), addDrink);
+drinkRoutes.patch('/:id/menu', requireAccessToken, validateBody(updateDrinkMenuSchema), updateDrinkMenu);
+drinkRoutes.delete('/:id', requireAccessToken, deleteDrink);

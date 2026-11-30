@@ -11,7 +11,7 @@ const port = Number(process.env.PORT ?? 3000);
 
 app.use(requestLogger);
 
-app.use(cors({ origin: 'http://localhost:5500' }));
+app.use(cors({ origin: 'http://127.0.0.1:5500' }));
 app.use(express.json());
 app.use('/drinks', drinkRoutes);
 
@@ -23,6 +23,6 @@ app.use(errorHandler);
 
 await connectDB();
 
-app.listen(port, 'localhost', () => {
-    console.log('http://localhost:' + port);
+app.listen(port, '127.0.0.1', () => {
+    console.log('http://127.0.0.1:' + port);
 });
